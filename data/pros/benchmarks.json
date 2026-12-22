@@ -1,0 +1,71 @@
+{
+  "snapshotDate": "2026-Q4",
+  "verifiedAt": "2026-12-22",
+  "note": "本统计带基于 DemonAim 收录的 40 位国内外 CS2/无畏契约代表样本计算，仅作参考区间而非唯一门槛；无畏契约 341 人外部大样本中位数（决斗 240 / 先锋 232 / 控场 216 / 哨位 200 eDPI）同步作为辅助参考。",
+  "games": {
+    "cs2": {
+      "yaw": 0.022,
+      "fov16x9": 106.26,
+      "fov4x3Stretched": 90,
+      "all": {
+        "count": 20,
+        "min": 26,
+        "p25": 41.4,
+        "median": 46.2,
+        "p75": 52,
+        "max": 65.4
+      },
+      "rifler": {
+        "count": 13,
+        "min": 34.6,
+        "p25": 41.6,
+        "median": 47.2,
+        "p75": 58.7,
+        "max": 65.4
+      },
+      "awper": {
+        "count": 7,
+        "min": 26,
+        "p25": 39.4,
+        "median": 45.2,
+        "p75": 51,
+        "max": 52
+      }
+    },
+    "valorant": {
+      "yaw": 0.07,
+      "fov16x9": 103,
+      "all": {
+        "count": 20,
+        "min": 28.2,
+        "p25": 41.2,
+        "median": 49.5,
+        "p75": 72.7,
+        "max": 81.6
+      },
+      "duelist": {
+        "count": 10,
+        "min": 28.2,
+        "p25": 37.4,
+        "median": 41.1,
+        "p75": 46.1,
+        "max": 81.6
+      },
+      "nonDuelist": {
+        "count": 10,
+        "min": 46.7,
+        "p25": 51.4,
+        "median": 61.7,
+        "p75": 72.8,
+        "max": 81.6
+      },
+      "externalRoleMediansEdpi": {
+        "duelist": 240,
+        "initiator": 232,
+        "controller": 216,
+        "sentinel": 200,
+        "sampleSize": 341
+      }
+    }
+  }
+}

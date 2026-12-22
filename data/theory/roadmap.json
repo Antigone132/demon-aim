@@ -1,0 +1,79 @@
+{
+  "disclaimer": "本成长路线仅衡量纯机械控鼠素养（定位、制动、微调、跟枪），不代表实战排位段位；高分段与职业赛场同样高度依赖地图理解、急停身法、道具协同与团队沟通。",
+  "tracks": [
+    {
+      "id": "cs2_precision_rifler",
+      "game": "cs2",
+      "name": "CS2 · 稳态精密步枪路线",
+      "refBand": "常见参考带 42~58 cm/360°",
+      "desc": "以高水平直线度、扎实前臂送距与低抖动跟枪为核心，追求极致的头线纪律与稳健控枪。",
+      "focusNodes": ["消除手腕画弧", "压低过冲率至 < 20%", "高速水平微跟平滑度", "前段下拉稳态"]
+    },
+    {
+      "id": "cs2_explosive_entry",
+      "game": "cs2",
+      "name": "CS2 · 高侵略突破 / 机动狙路线",
+      "refBand": "常见参考带 34~46 cm/360°",
+      "desc": "兼顾大角度快速清点、爆发首拉与干脆制动，重点防止高敏或紧张引起的急停回弹。",
+      "focusNodes": ["提早制动降过冲", "缩短初段启动反应", "大角度转点不断档", "末段一击收口"]
+    },
+    {
+      "id": "val_sentinel_anchor",
+      "game": "valorant",
+      "name": "无畏契约 · 极稳控场 / 哨位锁头路线",
+      "refBand": "常见参考带 48~72 cm/360°",
+      "desc": "聚焦远距离极小头位首枪确认与零多余抖动，同时解放纵向微调空间以应对技能高低差。",
+      "focusNodes": ["远距小目标首枪命中", "降低末段微调耗时占比", "解放掌心纵向微调", "大转角快速回中"]
+    },
+    {
+      "id": "val_agile_duelist",
+      "game": "valorant",
+      "name": "无畏契约 · 高机动决斗破点路线",
+      "refBand": "常见参考带 32~48 cm/360°",
+      "desc": "应对高机动位移与近点多角度清点，重点在于动态张力管理（防死捏）与高低差突发垂直定位。",
+      "focusNodes": ["放松无名指降抖动", "高低差垂直拉枪均衡", "宽角制动防过冲", "多目标连续切换"]
+    }
+  ],
+  "milestones": [
+    {
+      "tier": 1,
+      "code": "LV.1",
+      "title": "校准觉醒",
+      "subtitle": "姿态与物理刻度归零",
+      "requirementText": "完成防坑自检、桌面人体工学向导，并留下至少 1 次有效 60 秒真实 cm/360° 测试记录。",
+      "criteria": { "minSessions": 1 }
+    },
+    {
+      "tier": 2,
+      "code": "LV.2",
+      "title": "控枪破茧",
+      "subtitle": "告别盲目甩飞与半途断档",
+      "requirementText": "单次有效测试过冲率 ≤ 28% 且欠冲率 ≤ 28%。",
+      "criteria": { "maxOvershoot": 28, "maxUndershoot": 28 }
+    },
+    {
+      "tier": 3,
+      "code": "LV.3",
+      "title": "直线带枪",
+      "subtitle": "手臂送距、张力收放自如",
+      "requirementText": "轨迹弧度偏移 ≤ 35，且跟枪抖动指数 ≤ 42。",
+      "criteria": { "maxArc": 35, "maxJitter": 42 }
+    },
+    {
+      "tier": 4,
+      "code": "LV.4",
+      "title": "恶魔微调",
+      "subtitle": "先刹车后收口、横纵无死角",
+      "requirementText": "过冲率 ≤ 20%、微调耗时占比 ≤ 42%、横纵误差比在 0.78~1.25 之间。",
+      "criteria": { "maxOvershoot": 20, "maxMicroRatio": 42, "maxXyRatio": 1.25, "minXyRatio": 0.78 }
+    },
+    {
+      "tier": 5,
+      "code": "LV.5",
+      "title": "赛场机械素养",
+      "subtitle": "高阶稳态与可重复一致性",
+      "requirementText": "至少 2 次测试达成：过冲率 ≤ 16%、欠冲率 ≤ 18%、抖动 ≤ 30、弧度 ≤ 26、平均反应 ≤ 320ms。",
+      "criteria": { "minQualifiedSessions": 2, "maxOvershoot": 16, "maxUndershoot": 18, "maxJitter": 30, "maxArc": 26, "maxReaction": 320 }
+    }
+  ]
+}

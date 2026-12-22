@@ -1,0 +1,18 @@
+{
+  "name": "@demon-aim/cli",
+  "version": "1.0.0",
+  "type": "module",
+  "bin": {
+    "demon-aim": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@demon-aim/core": "1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.3"
+  }
+}

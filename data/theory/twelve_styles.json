@@ -1,0 +1,14 @@
+[
+  { "id": "headshot_keeper", "name": "爆头线守门人", "tags": ["#预瞄", "#头线", "#纪律"], "tagline": "准星不迷路，只在头线等有缘人。" },
+  { "id": "arm_mover", "name": "大臂搬山客", "tags": ["#低敏", "#大臂", "#大垫"], "tagline": "鼠标垫是跑道，大臂把准星搬到山那头。" },
+  { "id": "brake_pad", "name": "腕轮刹车片", "tags": ["#制动", "#微调", "#收口"], "tagline": "快到位不算赢，刹得住才叫落点。" },
+  { "id": "precision_needle", "name": "指腕绣花针", "tags": ["#高敏", "#精细", "#毫米级"], "tagline": "在厘米间绣花，靠轻不靠狠。" },
+  { "id": "counter_strafe", "name": "急停钟摆", "tags": ["#急停", "#节奏", "#对枪"], "tagline": "脚步一摆，枪口才落；停不稳，不开火。" },
+  { "id": "single_judge", "name": "单点判官", "tags": ["#单发", "#确认", "#冷静"], "tagline": "不抢第一声，只等准星进入判决区。" },
+  { "id": "spray_painter", "name": "弹道画师", "tags": ["#压枪", "#连发", "#控制"], "tagline": "前几发写直线，后几发写章法。" },
+  { "id": "meteor_flick", "name": "甩枪流星锤", "tags": ["#大角度", "#爆发", "#复位"], "tagline": "甩出去像流星，收回来要有绳。" },
+  { "id": "vertical_elevator", "name": "高低差电梯", "tags": ["#垂直", "#身法", "#空间"], "tagline": "上楼下楼，准星不坐错电梯。" },
+  { "id": "stealth_preaim", "name": "猫步预瞄客", "tags": ["#静步", "#预瞄", "#耐心"], "tagline": "走路没声，准星先到。" },
+  { "id": "balanced_kaleidoscope", "name": "中敏万花筒", "tags": ["#均衡", "#多面", "#切换"], "tagline": "不偏科，什么距离都能转两下。" },
+  { "id": "web_tracker", "name": "追踪织网者", "tags": ["#跟枪", "#持续", "#动态"], "tagline": "目标跑到哪，网就织到哪。" }
+]

@@ -1,0 +1,26 @@
+{
+  "dimensions": [
+    { "axis": 1, "left": { "code": "A", "name": "大臂流 (Arm)", "desc": "偏中低敏（cm/360° ≥ 46）或轨迹笔直，擅长大臂宏观带枪" }, "right": { "code": "W", "name": "腕指流 (Wrist)", "desc": "偏中高敏（cm/360° < 46）或依赖腕指高频转向爆发" } },
+    { "axis": 2, "left": { "code": "S", "name": "稳态刹车 (Steady)", "desc": "过冲率低、制动果断，追求落点干净利落" }, "right": { "code": "B", "name": "爆发冲锋 (Burst)", "desc": "启动猛、主拉峰值速度高，偏激进高速扫点" } },
+    { "axis": 3, "left": { "code": "M", "name": "微调收口 (Micro)", "desc": "小范围修正占优、横纵均衡，擅长极小头位精密套头" }, "right": { "code": "F", "name": "大拉定位 (Flick)", "desc": "宽角跨越速度快，擅长大角度转点与突发甩枪" } },
+    { "axis": 4, "left": { "code": "C", "name": "冷静单点 (Click)", "desc": "节奏纪律强、抖动低，偏一发确认流" }, "right": { "code": "T", "name": "动态跟枪 (Track)", "desc": "跟枪在靶率高、动态适应强，擅长抓移动靶与压枪" } }
+  ],
+  "types": {
+    "ASMC": { "title": "绝对零度·爆头线判官", "tag": "低敏稳态精密单点", "summary": "大臂稳送、刹车如冰，你就是架在头线上最让人绝望的那根定海神针。", "archetype": "参考区间风格：NiKo / Demon1 / CHICHOO 类极稳低敏系" },
+    "ASMT": { "title": "重型轨道·精密织网者", "tag": "低敏稳态跟枪大师", "summary": "大臂平拉毫无锯齿，无论目标横移还是控枪都能稳稳锁进准星轨道。", "archetype": "参考区间风格：ropz / Alfajer / JamYoung 类稳健步枪系" },
+    "ASFC": { "title": "冷静狙魂·千里一击", "tag": "低敏稳健大拉单点", "summary": "哪怕大角度转点也能稳稳刹停，不靠运气乱甩，只靠冷静一发收割。", "archetype": "参考区间风格：ZywOo / sh1ro / Jee 类稳健主狙系" },
+    "ASFT": { "title": "重装推土机·平推战神", "tag": "低敏稳健大拉跟枪", "summary": "整条手臂都是你的炮台，大范围扫点与持续跟枪稳得像装了液压阻尼。", "archetype": "参考区间风格：MaKo / Chronicle / EmiliaQAQ 类大臂控场系" },
+    "ABMC": { "title": "重炮急停·破点修罗", "tag": "低敏爆发微调单点", "summary": "手臂起速极猛却敢在头位硬刹，兼具低敏的稳和突破手的凶狠。", "archetype": "参考区间风格：Twistzz / Life 类爆发低敏系" },
+    "ABMT": { "title": "狂澜稳压·扫射猛兽", "tag": "低敏爆发微调跟枪", "summary": "启动凶悍、微跟黏人，中近距离拉出对枪压迫感直接拉满。", "archetype": "参考区间风格：XANTARES / Smoggy 类强压枪步枪系" },
+    "ABFC": { "title": "巨臂流星·一刀流客", "tag": "低敏爆发宽角甩枪", "summary": "大臂一甩如流星掠过，靠惊人的爆发速度硬生生把低敏打出高机动感。", "archetype": "参考区间风格：m0NESY / Derke 类大拉爆发系" },
+    "ABFT": { "title": "重锤风暴·全场清道夫", "tag": "低敏爆发大拉跟枪", "summary": "手臂行程拉满、切目标又快又狠，只要桌子够宽没人能躲过你的清点。", "archetype": "参考区间风格：nobody / RieNs 类推进补枪系" },
+    "WSMC": { "title": "指尖绣花·极静刺客", "tag": "中高敏稳态精密单点", "summary": "高敏之下居然还能刹得这么稳，毫米级腕指收口让你在近中距都游刃有余。", "archetype": "参考区间风格：donk / aspas 类高频精准系" },
+    "WSMT": { "title": "丝滑银蛇·粘滞追踪者", "tag": "中高敏稳态丝滑跟枪", "summary": "放松的腕指控制让你的准星如丝绸般贴住移动目标，极少出现僵硬抖动。", "archetype": "参考区间风格：Westmelon / Moseyuh 类流畅跟枪系" },
+    "WSFC": { "title": "灵巧鬼影·快切单点手", "tag": "中高敏稳健大拉单点", "summary": "转身省力、落点干净，在狭小掩体与高低差之间闪转腾挪毫不拖泥带水。", "archetype": "参考区间风格：Jinggg / Knight 类灵动快切系" },
+    "WSFT": { "title": "万花筒·全距切换者", "tag": "中高敏稳健大拉跟枪", "summary": "不偏科的均衡腕指派，进点转火与中距稳跟都能快速切入节奏。", "archetype": "参考区间风格：t3xture / z4kr 类全能机动系" },
+    "WBMC": { "title": "高频电刃·瞬杀决斗家", "tag": "中高敏爆发微调单点", "summary": "反应和腕指速度极快，贴脸瞬间爆发极强；只要管好张力和刹车上限极高。", "archetype": "参考区间风格：ZmjjKK / TenZ / whzy 类高爆决斗系" },
+    "WBMT": { "title": "疾风追猎·高压压枪客", "tag": "中高敏爆发微调跟枪", "summary": "打法激进、跟枪追速极猛，记得适当松握防死捏就能把颤动压到最低。", "archetype": "参考区间风格：flameZ / L1haNg 类激进突破系" },
+    "WBFC": { "title": "闪电风车·极限甩枪狂人", "tag": "高敏爆发极速甩枪", "summary": "极低 cm/360° 叠加超高爆发速度，视觉极具冲击力；练好主动刹车就是纯正恶魔。", "archetype": "参考区间风格：something / woxic / s1mple 类高敏极限流" },
+    "WBFT": { "title": "混沌旋风·全场机动魔", "tag": "高敏爆发全向追击", "summary": "大角度转火和持续追击全靠高频腕指爆发，注意放松无名指别让手腕过载。", "archetype": "参考区间风格：高敏激进突破流派" }
+  }
+}

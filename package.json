@@ -1,0 +1,18 @@
+{
+  "name": "demon-aim",
+  "version": "1.0.0",
+  "private": true,
+  "description": "恶魔瞄准（DemonAim）— 纯本地、零成本、开源的一站式 FPS 瞄准轨迹诊断与桌面人体工学实验室（V1.0 专注 CS2 & 无畏契约）",
+  "license": "AGPL-3.0-only",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@demon-aim/web",
+    "build:core": "npm run build --workspace=@demon-aim/core",
+    "build:cli": "npm run build --workspace=@demon-aim/cli",
+    "build:web": "npm run build --workspace=@demon-aim/web",
+    "build": "npm run build:core && npm run build:cli && npm run build:web",
+    "cli": "node packages/cli/dist/index.js"
+  }
+}
