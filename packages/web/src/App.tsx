@@ -95,7 +95,9 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [nick, setNick] = useState<string>(() => loadNick());
   const [pkOpponent, setPkOpponent] = useState<PkSharePayload | null>(null);
-  const [tickerIdx, setTickerIdx] = useState<number>(0);
+  const [tickerIdx, setTickerIdx] = useState<number>(() =>
+    Math.floor(Math.random() * memesJson.tickerItems.length)
+  );
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -604,9 +606,9 @@ export default function App() {
             </div>
             <button
               onClick={() => setTickerIdx((i) => (i + 1) % memesJson.tickerItems.length)}
-              className="text-[11px] text-zinc-500 hover:text-zinc-200 shrink-0 cursor-pointer"
+              className="text-[11px] text-zinc-500 hover:text-zinc-200 shrink-0 cursor-pointer font-mono-num"
             >
-              换一条
+              换一条 ({tickerIdx + 1}/{memesJson.tickerItems.length})
             </button>
           </div>
         )}
