@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  AlertTriangle,
+  Check,
+  Copy,
   Crosshair,
   Flame,
   Maximize2,
@@ -95,12 +98,21 @@ export const AimArena3D: React.FC<Props> = ({
   const [streak, setStreak] = useState<number>(0);
   const [locked, setLocked] = useState<boolean>(false);
   const [paused, setPaused] = useState<boolean>(false);
+  const [compatMode, setCompatMode] = useState<boolean>(false);
+  const [copiedUrl, setCopiedUrl] = useState<boolean>(false);
+  const [lastRunRejected, setLastRunRejected] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [arenaTheme, setArenaTheme] = useState<ArenaTheme>('obsidian_3d');
   const [targetScale, setTargetScale] = useState<TargetScale>('small_pro');
   const [warmupStatus, setWarmupStatus] = useState<string | null>(null);
 
+  const isInAppWebView =
+    typeof navigator !== 'undefined' &&
+    /QQ\/|MQQBrowser|MicroMessenger|BiliApp|Weibo/i.test(navigator.userAgent);
+
   const stageWrapRef = useRef<HTMLDivElement | null>(null);
+  const compatModeRef = useRef<boolean>(false);
+  compatModeRef.current = compatMode;
 
   useEffect(() => {
     const onFs = () => setIsFullscreen(document.fullscreenElement === stageWrapRef.current);
@@ -150,6 +162,8 @@ export const AimArena3D: React.FC<Props> = ({
     phaseDurationMs: 20000,
     yaw: 0,
     pitch: 0,
+    cursorSx: 480,
+    cursorSy: 260,
     targets: [] as ArenaTarget[],
     nextTargetUid: 1,
     targetYaw: 12,
@@ -184,19 +198,71 @@ export const AimArena3D: React.FC<Props> = ({
 
   const hFov = getEffectiveHorizontalFov(profile.game, profile.cs2Stretched);
 
+  const activateCompatMode = () => {
+    compatModeRef.current = true;
+    setCompatMode(true);
+    setPaused(false);
+    simRef.current.pausedAt = null;
+  };
+
+  const screenClientToAngles = (clientX: number, clientY: number) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    const sx = ((clientX - rect.left) / rect.width) * canvas.width;
+    const sy = ((clientY - rect.top) / rect.height) * canvas.height;
+    const cx = canvas.width * 0.5;
+    const cy = canvas.height * 0.5;
+    const focal = (canvas.width * 0.5) / Math.tan(((hFov * 0.5) * Math.PI) / 180);
+    const yRad = Math.atan((sx - cx) / focal);
+    const pRad = Math.atan(((sy - cy) / focal) * Math.cos(yRad));
+    return {
+      sx,
+      sy,
+      yaw: Math.max(-50, Math.min(50, (yRad * 180) / Math.PI)),
+      pitch: Math.max(-28, Math.min(28, (pRad * 180) / Math.PI)),
+    };
+  };
+
   const requestRawPointerLock = (canvas: HTMLCanvasElement) => {
+    if (typeof canvas.requestPointerLock !== 'function' || isInAppWebView) {
+      activateCompatMode();
+      return;
+    }
     try {
       const maybePromise = (
         canvas.requestPointerLock as unknown as (opts?: { unadjustedMovement?: boolean }) => Promise<void> | void
       )({ unadjustedMovement: true });
       if (maybePromise && typeof (maybePromise as Promise<void>).catch === 'function') {
         (maybePromise as Promise<void>).catch(() => {
-          canvas.requestPointerLock?.();
+          try {
+            const fallback = canvas.requestPointerLock?.() as unknown as Promise<void> | void;
+            if (fallback && typeof (fallback as Promise<void>).catch === 'function') {
+              (fallback as Promise<void>).catch(() => activateCompatMode());
+            }
+          } catch {
+            activateCompatMode();
+          }
         });
       }
     } catch {
-      canvas.requestPointerLock?.();
+      try {
+        const fallback = canvas.requestPointerLock?.() as unknown as Promise<void> | void;
+        if (fallback && typeof (fallback as Promise<void>).catch === 'function') {
+          (fallback as Promise<void>).catch(() => activateCompatMode());
+        }
+      } catch {
+        activateCompatMode();
+      }
     }
+
+    // 450ms watchdog: if browser/WebView (e.g. QQ, WeChat, iframe) silently ignored Pointer Lock, seamlessly switch to Compat Direct-Aim Mode!
+    window.setTimeout(() => {
+      if (simRef.current.running && document.pointerLockElement !== canvas) {
+        activateCompatMode();
+      }
+    }, 450);
   };
 
   const makeOneTarget = (
@@ -317,6 +383,7 @@ export const AimArena3D: React.FC<Props> = ({
       s.trackingSamples,
       s.mode === 'warmup_3m' ? 'warmup_3m' : s.mode === 'deep_90s' ? 'arena_90s' : 'arena_60s'
     );
+    setLastRunRejected(metrics.confidence === 'low');
 
     if (s.mode === 'warmup_3m' && baselineMetrics && metrics.confidence !== 'low') {
       const diffOver = metrics.overshootRate - baselineMetrics.overshootRate;
@@ -372,12 +439,14 @@ export const AimArena3D: React.FC<Props> = ({
     setLiveScore(0);
     setStreak(0);
     setPaused(false);
+    setLastRunRejected(false);
     setWarmupStatus(null);
     setPhase('wide_flick');
     setTimeLeft(selectedMode === 'warmup_3m' ? 180 : selectedMode === 'deep_90s' ? 90 : 60);
 
     spawnTarget('wide_flick', now);
     playPhaseSound(soundOnRef.current);
+    stageWrapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     requestRawPointerLock(canvas);
   };
 
@@ -403,7 +472,17 @@ export const AimArena3D: React.FC<Props> = ({
   };
 
   const resumeSession = () => {
-    if (canvasRef.current && simRef.current.running) {
+    const s = simRef.current;
+    if (!canvasRef.current || !s.running) return;
+    if (compatModeRef.current) {
+      if (s.pausedAt !== null) {
+        const pausedDur = performance.now() - s.pausedAt;
+        s.startTime += pausedDur;
+        s.trialSpawnTime += pausedDur;
+        s.pausedAt = null;
+      }
+      setPaused(false);
+    } else {
       requestRawPointerLock(canvasRef.current);
     }
   };
@@ -477,12 +556,16 @@ export const AimArena3D: React.FC<Props> = ({
     const onLockChange = () => {
       const isNowLocked = document.pointerLockElement === canvasRef.current;
       setLocked(isNowLocked);
+      if (isNowLocked) {
+        compatModeRef.current = false;
+        setCompatMode(false);
+      }
       const s = simRef.current;
       if (!s.running) return;
-      if (!isNowLocked) {
+      if (!isNowLocked && !compatModeRef.current) {
         if (s.pausedAt === null) s.pausedAt = performance.now();
         setPaused(true);
-      } else {
+      } else if (isNowLocked) {
         if (s.pausedAt !== null) {
           const pausedDur = performance.now() - s.pausedAt;
           s.startTime += pausedDur;
@@ -492,19 +575,53 @@ export const AimArena3D: React.FC<Props> = ({
         setPaused(false);
       }
     };
-    const onMouseMove = (e: MouseEvent) => {
+
+    const onLockError = () => {
+      if (simRef.current.running) activateCompatMode();
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
       const s = simRef.current;
       if (!s.running) return;
+      // In compat mode (or whenever not pointer-locked), ESC directly toggles the pause menu!
+      if (document.pointerLockElement !== canvasRef.current) {
+        e.preventDefault();
+        if (s.pausedAt === null) {
+          s.pausedAt = performance.now();
+          setPaused(true);
+        } else {
+          const pausedDur = performance.now() - s.pausedAt;
+          s.startTime += pausedDur;
+          s.trialSpawnTime += pausedDur;
+          s.pausedAt = null;
+          setPaused(false);
+        }
+      }
+    };
+
+    const onMouseMove = (e: MouseEvent) => {
+      const s = simRef.current;
+      if (!s.running || s.pausedAt !== null) return;
       const isLocked = document.pointerLockElement === canvasRef.current;
-      if (!isLocked) return;
 
-      // Filter known Windows Chromium Pointer Lock synthetic re-center spikes (> 320px in a single event)
-      if (Math.abs(e.movementX) > 320 || Math.abs(e.movementY) > 320) return;
-
-      const dYaw = mouseCountsToDegrees(e.movementX, profile.game, profile.sens);
-      const dPitch = mouseCountsToDegrees(e.movementY, profile.game, profile.sens);
-      s.yaw = Math.max(-50, Math.min(50, s.yaw + dYaw));
-      s.pitch = Math.max(-28, Math.min(28, s.pitch + dPitch));
+      if (isLocked) {
+        // Filter known Windows Chromium Pointer Lock synthetic re-center spikes (> 320px in a single event)
+        if (Math.abs(e.movementX) > 320 || Math.abs(e.movementY) > 320) return;
+        const dYaw = mouseCountsToDegrees(e.movementX, profile.game, profile.sens);
+        const dPitch = mouseCountsToDegrees(e.movementY, profile.game, profile.sens);
+        s.yaw = Math.max(-50, Math.min(50, s.yaw + dYaw));
+        s.pitch = Math.max(-28, Math.min(28, s.pitch + dPitch));
+      } else if (compatModeRef.current) {
+        const mapped = screenClientToAngles(e.clientX, e.clientY);
+        if (!mapped) return;
+        s.cursorSx = mapped.sx;
+        s.cursorSy = mapped.sy;
+        s.yaw = mapped.yaw;
+        s.pitch = mapped.pitch;
+      } else {
+        return;
+      }
 
       const now = performance.now();
       if (now - s.lastSampleTime >= 8) {
@@ -524,10 +641,19 @@ export const AimArena3D: React.FC<Props> = ({
 
     const onMouseDown = (e: MouseEvent) => {
       const s = simRef.current;
-      if (!s.running || e.button !== 0) return;
-      if (document.pointerLockElement !== canvasRef.current) {
-        if (canvasRef.current) requestRawPointerLock(canvasRef.current);
-        return;
+      if (!s.running || s.pausedAt !== null || e.button !== 0) return;
+      const isLocked = document.pointerLockElement === canvasRef.current;
+
+      if (!isLocked) {
+        // Only handle clicks inside the canvas in compat mode (so toolbar buttons like Abort/Finish still work!)
+        if (!compatModeRef.current) return;
+        if (e.target !== canvasRef.current) return;
+        const mapped = screenClientToAngles(e.clientX, e.clientY);
+        if (!mapped) return;
+        s.cursorSx = mapped.sx;
+        s.cursorSy = mapped.sy;
+        s.yaw = mapped.yaw;
+        s.pitch = mapped.pitch;
       }
       const now = performance.now();
       const elapsed = now - s.startTime;
@@ -541,9 +667,10 @@ export const AimArena3D: React.FC<Props> = ({
       // Check hit against ALL active targets on screen (supports 3-target wide & 6-target micro seamlessly!)
       let hitTarget: ArenaTarget | null = null;
       let bestErr = Infinity;
+      const hitFactor = compatModeRef.current ? 1.32 : 1.15;
       for (const tg of s.targets) {
         const d = Math.hypot(s.yaw - tg.yaw, s.pitch - tg.pitch);
-        if (d <= tg.radiusDeg * 1.15 && d < bestErr) {
+        if (d <= tg.radiusDeg * hitFactor && d < bestErr) {
           bestErr = d;
           hitTarget = tg;
         }
@@ -651,14 +778,18 @@ export const AimArena3D: React.FC<Props> = ({
     };
 
     document.addEventListener('pointerlockchange', onLockChange);
+    document.addEventListener('pointerlockerror', onLockError);
+    window.addEventListener('keydown', onKeyDown);
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mousedown', onMouseDown);
     return () => {
       document.removeEventListener('pointerlockchange', onLockChange);
+      document.removeEventListener('pointerlockerror', onLockError);
+      window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mousedown', onMouseDown);
     };
-  }, [profile.game, profile.sens]);
+  }, [profile.game, profile.sens, hFov]);
 
   // Animation & 3D perspective rendering loop
   useEffect(() => {
@@ -684,8 +815,9 @@ export const AimArena3D: React.FC<Props> = ({
           let remaining = 0;
           let currentPhase: 'wide_flick' | 'micro_adjust' | 'smooth_tracking' = 'wide_flick';
           let renderTargets: Render3DTarget[] = [];
-          let camYaw = s.yaw;
-          let camPitch = s.pitch;
+          // In Compat Mode (QQ/WeChat/WebView where Pointer Lock is blocked), keep 3D room camera centered at (0,0) and aim directly with cursor!
+          let camYaw = compatModeRef.current ? 0 : s.yaw;
+          let camPitch = compatModeRef.current ? 0 : s.pitch;
 
           if (s.running) {
             const effectiveNow = s.pausedAt !== null ? s.pausedAt : now;
@@ -859,7 +991,11 @@ export const AimArena3D: React.FC<Props> = ({
             ctx.fillText('按 ESC 暂停 / 退出', w - 142, 33);
           }
 
-          // Crisp tactical X-hitmarker flash at center crosshair (110ms)
+          // Crosshair draw position: screen center in Raw Pointer Lock, exact cursor position in QQ/WebView Compat Mode!
+          const chX = s.running && compatModeRef.current ? s.cursorSx : cx;
+          const chY = s.running && compatModeRef.current ? s.cursorSy : cy;
+
+          // Crisp tactical X-hitmarker flash at crosshair (110ms)
           if (now - s.lastHitFlash < 110) {
             const p = (now - s.lastHitFlash) / 110;
             ctx.save();
@@ -869,37 +1005,37 @@ export const AimArena3D: React.FC<Props> = ({
             const i1 = 5 + p * 3;
             const i2 = 13 + p * 6;
             ctx.beginPath();
-            ctx.moveTo(cx - i2, cy - i2); ctx.lineTo(cx - i1, cy - i1);
-            ctx.moveTo(cx + i2, cy - i2); ctx.lineTo(cx + i1, cy - i1);
-            ctx.moveTo(cx - i2, cy + i2); ctx.lineTo(cx - i1, cy + i1);
-            ctx.moveTo(cx + i2, cy + i2); ctx.lineTo(cx + i1, cy + i1);
+            ctx.moveTo(chX - i2, chY - i2); ctx.lineTo(chX - i1, chY - i1);
+            ctx.moveTo(chX + i2, chY - i2); ctx.lineTo(chX + i1, chY - i1);
+            ctx.moveTo(chX - i2, chY + i2); ctx.lineTo(chX - i1, chY + i1);
+            ctx.moveTo(chX + i2, chY + i2); ctx.lineTo(chX + i1, chY + i1);
             ctx.stroke();
             ctx.restore();
           } else if (now - s.lastMissFlash < 110) {
             ctx.strokeStyle = 'rgba(245, 158, 11, 0.85)';
             ctx.lineWidth = 1.6;
             ctx.beginPath();
-            ctx.arc(cx, cy, 16, 0, Math.PI * 2);
+            ctx.arc(chX, chY, 16, 0, Math.PI * 2);
             ctx.stroke();
           }
 
-          // Fixed Tactical Crosshair at exact screen center (synced live from Settings)
+          // Tactical Crosshair (synced live from Settings)
           const chColor = crosshairRef.current.color;
           const chLen = crosshairRef.current.size;
           ctx.strokeStyle = chColor;
           ctx.lineWidth = 1.8;
           ctx.beginPath();
-          ctx.moveTo(cx - (chLen + 3), cy);
-          ctx.lineTo(cx - 3, cy);
-          ctx.moveTo(cx + 3, cy);
-          ctx.lineTo(cx + (chLen + 3), cy);
-          ctx.moveTo(cx, cy - (chLen + 3));
-          ctx.lineTo(cx, cy - 3);
-          ctx.moveTo(cx, cy + 3);
-          ctx.lineTo(cx, cy + (chLen + 3));
+          ctx.moveTo(chX - (chLen + 3), chY);
+          ctx.lineTo(chX - 3, chY);
+          ctx.moveTo(chX + 3, chY);
+          ctx.lineTo(chX + (chLen + 3), chY);
+          ctx.moveTo(chX, chY - (chLen + 3));
+          ctx.lineTo(chX, chY - 3);
+          ctx.moveTo(chX, chY + 3);
+          ctx.lineTo(chX, chY + (chLen + 3));
           ctx.stroke();
           ctx.fillStyle = '#FF2A4B';
-          ctx.fillRect(cx - 1, cy - 1, 2, 2);
+          ctx.fillRect(chX - 1, chY - 1, 2, 2);
         }
       }
 
@@ -1197,13 +1333,44 @@ export const AimArena3D: React.FC<Props> = ({
             {hits} <span className="text-xs text-zinc-500">/ {shots}</span>
           </div>
         </div>
-        <div className="hud-panel p-3">
-          <div className="text-zinc-500">鼠标锁定状态</div>
-          <div className={`font-bold mt-0.5 ${locked ? 'text-emerald-400' : 'text-amber-300'}`}>
-            {locked ? '● 已锁定 (Raw)' : '○ 点击靶场锁定'}
+        <div className="hud-panel p-2.5">
+          <div className="text-zinc-500">操控模式状态</div>
+          <div
+            className={`font-bold mt-0.5 ${
+              locked ? 'text-emerald-400' : compatMode ? 'text-[#00F0FF]' : 'text-amber-300'
+            }`}
+          >
+            {locked ? '● 3D 锁鼠 (Raw)' : compatMode ? '● 兼容直瞄 (QQ/内置)' : '○ 待锁定'}
           </div>
         </div>
       </div>
+
+      {(isInAppWebView || compatMode) && (
+        <div className="p-3 rounded-xl bg-amber-950/30 border border-amber-400/45 text-xs text-amber-100 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-start gap-2 max-w-3xl">
+            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <span>
+              <strong>已自动启用「兼容直瞄模式」：</strong>当前环境（如 QQ / 微信 / 内置浏览器）限制了 FPS 鼠标锁定，你现在直接移动鼠标点击或触屏就能打靶！
+              <span className="text-zinc-300 ml-1">
+                如需 1:1 真实 cm/360° 3D 锁鼠体感，请点右上角「用系统默认浏览器（Chrome / Edge）打开」。
+              </span>
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              navigator.clipboard?.writeText(window.location.href).then(() => {
+                setCopiedUrl(true);
+                setTimeout(() => setCopiedUrl(false), 2000);
+              }).catch(() => {});
+            }}
+            className="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/50 text-amber-200 font-bold shrink-0 cursor-pointer"
+          >
+            {copiedUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+            {copiedUrl ? '已复制网址' : '复制网址去 Chrome/Edge'}
+          </button>
+        </div>
+      )}
 
       {warmupStatus && (
         <div className="p-3 bg-[#00F0FF]/10 border border-[#00F0FF]/40 text-xs text-[#00F0FF]">
@@ -1223,15 +1390,28 @@ export const AimArena3D: React.FC<Props> = ({
           width={960}
           height={520}
           onClick={() => {
-            if (simRef.current.running && !locked && canvasRef.current) {
+            if (simRef.current.running && !locked && !compatModeRef.current && canvasRef.current) {
               requestRawPointerLock(canvasRef.current);
             }
           }}
-          className={`${isFullscreen ? 'w-full h-full object-contain' : 'w-full aspect-[16/9]'} block cursor-crosshair`}
+          onTouchMove={(e) => {
+            const s = simRef.current;
+            if (!s.running || s.pausedAt !== null || !e.touches[0]) return;
+            if (!compatModeRef.current) activateCompatMode();
+            const mapped = screenClientToAngles(e.touches[0].clientX, e.touches[0].clientY);
+            if (!mapped) return;
+            s.cursorSx = mapped.sx;
+            s.cursorSy = mapped.sy;
+            s.yaw = mapped.yaw;
+            s.pitch = mapped.pitch;
+          }}
+          className={`${isFullscreen ? 'w-full h-full object-contain' : 'w-full aspect-[16/9]'} block ${
+            compatMode && phase !== 'idle' && phase !== 'done' && !paused ? 'cursor-none' : 'cursor-crosshair'
+          }`}
         />
 
         {phase !== 'idle' && phase !== 'done' && !paused && (
-          <div className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 bg-black/75 border border-white/15 text-[11px] text-zinc-200 pointer-events-none">
+          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 bg-black/75 border border-white/15 text-[11px] text-zinc-200 pointer-events-none">
             {PHASE_META[phase].tip}
           </div>
         )}
@@ -1282,7 +1462,11 @@ export const AimArena3D: React.FC<Props> = ({
               DEMONAIM · 3D ANGULAR TELEMETRY CHAMBER
             </div>
             <h3 className="text-xl font-black text-white mb-2">
-              {phase === 'done' ? '测试结束！报告已自动生成' : '准备好用你的真实游戏灵敏度开测了吗？'}
+              {phase === 'done'
+                ? lastRunRejected
+                  ? '有效击杀不足（已拒答保护，未生成报告）'
+                  : '测试结束！报告已自动生成'
+                : '准备好用你的真实游戏灵敏度开测了吗？'}
             </h3>
             <p className="text-xs text-zinc-400 max-w-lg mb-5 leading-relaxed">
               当前配置：<strong className="text-white">{profile.game === 'cs2' ? 'CS2' : '无畏契约'}</strong> · DPI{' '}
