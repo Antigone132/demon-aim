@@ -140,16 +140,16 @@ export const WelcomeGuide: React.FC<Props> = ({
                   <Database className="w-4 h-4" />
                 </span>
                 <span className="text-[11px] font-mono-num font-bold text-zinc-300">
-                  41 位核对职业样本 · 精确 Yaw 换算
+                  {proCount} 位职业选手与大主播样本 · 精确 Yaw 换算
                 </span>
               </div>
               <ArrowRight className="w-4 h-4 text-zinc-300 group-hover:translate-x-1 transition-transform" />
             </div>
             <div className="text-base font-extrabold text-white">
-              查 {proCount} 位国内外职业哥参数 & CS2 ⇄ 瓦换算
+              查 {proCount} 位国内外职业哥与大主播参数 & CS2 ⇄ 瓦换算
             </div>
             <p className="text-xs text-zinc-400 mt-2 leading-relaxed">
-              收录 donk、ZywOo、康康、Aspas、florescent 等 2026-Q4 核对快照与分位置统计带，拒绝盲抄，科学对标区间。
+              收录 donk、ZywOo、康康、florescent、茄子、QUQU、shroud、tarik 等 2026-Q4 核对快照、真实影像握姿与统计参考带。
             </p>
           </button>
         </div>

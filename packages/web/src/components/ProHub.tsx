@@ -14,6 +14,7 @@ const pros = prosData as ProPlayer[];
 export const ProHub: React.FC<Props> = ({ profile, onApplyProfileSens }) => {
   const [filterGame, setFilterGame] = useState<'all' | GameId>(profile.game);
   const [filterRegion, setFilterRegion] = useState<'all' | 'CN' | 'INTL'>('all');
+  const [filterIdentity, setFilterIdentity] = useState<'all' | 'pro' | 'streamer'>('all');
   const [search, setSearch] = useState('');
 
   // Converter state
@@ -33,16 +34,23 @@ export const ProHub: React.FC<Props> = ({ profile, onApplyProfileSens }) => {
       .filter((p) => (filterGame === 'all' ? true : p.game === filterGame))
       .filter((p) => (filterRegion === 'all' ? true : p.region === filterRegion))
       .filter((p) => {
+        if (filterIdentity === 'all') return true;
+        return filterIdentity === 'streamer' ? p.role === 'streamer' : p.role !== 'streamer';
+      })
+      .filter((p) => {
         if (!search.trim()) return true;
         const q = search.toLowerCase();
+        const raw = search.trim();
         return (
           p.name.toLowerCase().includes(q) ||
-          (p.cnName && p.cnName.includes(search.trim())) ||
-          p.roleLabel.includes(search.trim())
+          (p.cnName && p.cnName.includes(raw)) ||
+          p.roleLabel.includes(raw) ||
+          p.styleNote.includes(raw) ||
+          gripLabel(p.grip).includes(raw)
         );
       })
       .sort((a, b) => a.cm360 - b.cm360);
-  }, [filterGame, filterRegion, search]);
+  }, [filterGame, filterRegion, filterIdentity, search]);
 
   const activeBench =
     filterGame === 'valorant' ? benchmarksData.games.valorant : benchmarksData.games.cs2;
@@ -193,9 +201,22 @@ export const ProHub: React.FC<Props> = ({ profile, onApplyProfileSens }) => {
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2">
             <Filter className="w-4 h-4 text-[#FF2A4B]" />
-            <h3 className="text-sm font-bold text-white">国内外职业选手参数库（共 {filtered.length} 位）</h3>
+            <h3 className="text-sm font-bold text-white">国内外职业选手 & 大主播参数库（共 {filtered.length} 位）</h3>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
+            {(['all', 'pro', 'streamer'] as const).map((idType) => (
+              <button
+                key={idType}
+                onClick={() => setFilterIdentity(idType)}
+                className={`px-2.5 py-1.5 border cursor-pointer ${
+                  filterIdentity === idType
+                    ? 'border-violet-400 bg-violet-500/20 text-violet-200'
+                    : 'border-white/10 text-zinc-400 hover:text-white'
+                }`}
+              >
+                {idType === 'all' ? '全部身份' : idType === 'pro' ? '职业选手' : '人气主播'}
+              </button>
+            ))}
             {(['all', 'cs2', 'valorant'] as const).map((g) => (
               <button
                 key={g}
@@ -224,10 +245,10 @@ export const ProHub: React.FC<Props> = ({ profile, onApplyProfileSens }) => {
             ))}
             <input
               type="text"
-              placeholder="搜选手名 / 位置..."
+              placeholder="搜选手 / 主播 / 握姿..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="bg-black/60 border border-white/15 px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 w-40"
+              className="bg-black/60 border border-white/15 px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 w-44"
             />
           </div>
         </div>
@@ -257,6 +278,11 @@ export const ProHub: React.FC<Props> = ({ profile, onApplyProfileSens }) => {
                       {p.game === 'cs2' ? 'CS2' : 'VAL'}
                     </span>
                     <span className="text-[10px] px-1.5 py-0.5 bg-white/5 text-zinc-300">{p.region}</span>
+                    {p.role === 'streamer' && (
+                      <span className="text-[10px] px-1.5 py-0.5 bg-violet-500/20 text-violet-300 border border-violet-500/35">
+                        主播
+                      </span>
+                    )}
                   </div>
                   <div className="text-[11px] text-zinc-400 mt-0.5">{p.roleLabel} · {p.styleNote}</div>
                 </div>
@@ -288,19 +314,29 @@ export const ProHub: React.FC<Props> = ({ profile, onApplyProfileSens }) => {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-white/5 text-[10px] text-zinc-500">
-                <span>
-                  {p.isOutlier ? `⚡ ${p.outlierLabel}` : p.displayAspectNote} · 快照 {p.snapshotDate}
+              <div className="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-white/5 text-[10px] text-zinc-500">
+                <span className="truncate">
+                  {p.isOutlier ? `⚡ ${p.outlierLabel}` : p.displayAspectNote} · {p.snapshotDate}
                 </span>
-                <a
-                  href={`https://github.com/search?q=demon-aim+${encodeURIComponent(p.name)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-0.5 text-zinc-400 hover:text-[#00F0FF]"
-                  title="参数过时？欢迎去 GitHub 提交 Issue/PR 纠错"
-                >
-                  纠错 <ExternalLink className="w-2.5 h-2.5" />
-                </a>
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onApplyProfileSens(p.game, p.dpi, p.sens, p.cm360)}
+                    className="text-[#00F0FF] hover:text-white cursor-pointer font-semibold"
+                    title="直接将此参数载入 3D 靶场试手感"
+                  >
+                    试用
+                  </button>
+                  <a
+                    href={`https://github.com/Antigone132/demon-aim/issues/new?template=pro-data-correction.md&title=${encodeURIComponent(`[参数纠错] ${p.name}`)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-0.5 text-zinc-400 hover:text-[#00F0FF]"
+                    title="参数过时或有更准确握姿影像？欢迎去 GitHub 提交纠错"
+                  >
+                    纠错 <ExternalLink className="w-2.5 h-2.5" />
+                  </a>
+                </div>
               </div>
             </div>
           ))}
@@ -346,8 +382,12 @@ function gripLabel(g: string): string {
     aggressive_claw: '激进高弓爪',
     fingertip: '纯指握',
     pincer_claw: '钳形捏握',
+    knuckle_claw: '指节卡掌爪',
+    forward_claw: '前倾指尖爪',
     tilted_hybrid: '歪鼠斜握',
-    grip_131: '1-3-1三指握',
+    grip_131: '标准1-3-1',
+    grip_131_variant: '异形1-3-1(滚轮后)',
+    custom_hybrid: '自定义混合',
     dynamic_hybrid: '动态混合',
   };
   return m[g] || g;
